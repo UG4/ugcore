@@ -64,7 +64,7 @@ public:
 	static const int blockSize = algebra_type::blockSize;
 	static const int flagBlocksPerUnit = algebra_type::flagBlocksPerUnit;
 	static const flag_unit_type flagBlockFrame
-		= (blockSize <= 0)? ~0 : (1 << (blockSize + 1)) - 1; // 1's, blockSize times
+		= (blockSize <= 0)? ~0 : (1 << blockSize) - 1; // 1's, blockSize times
 
 /// Returns the static (single) flag manager for particular algebra
 	static DoFFlagManager* get();
