@@ -192,6 +192,23 @@ void Vector<value_type>::remove_flags()
 		}
 }
 
+template<typename value_type>
+inline size_t Vector<value_type>::flag_pattern_count
+(
+	size_t s, ///< index of the flag set
+	Vector<value_type>::flag_unit_type pattern ///< the pattern to apply for the entire flag unit
+)
+{
+	size_t n = 0;
+	if(flag_set_present(s))
+	{
+		for(size_t i = 0; i < m_size; i++)
+			if(flag(i,s) & pattern)
+				n++;
+	}
+	return n;
+}
+
 /**
  * The virtual version of the cloning that can be redefined by a derived class.
  */

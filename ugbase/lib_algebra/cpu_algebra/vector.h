@@ -188,6 +188,12 @@ public:
 
 	size_t size() const { return m_size; }
 	
+	inline size_t flag_pattern_count
+	(
+		size_t s, ///< index of the flag set
+		flag_unit_type pattern ///< the pattern to apply for the entire flag unit
+	);
+	
 public:
 
 	//! number of flag sets in this vector
