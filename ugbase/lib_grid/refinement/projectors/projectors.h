@@ -63,15 +63,15 @@ namespace tmp {
 //	NOTE:		ug::CylinderCutProjector and ug::PlaneCutProjector are not contained
 //				in this list, since they are only usable in specialized algorithms.
 typedef vector<
-			pair <ug::RefinementProjector,	string<'defa','ult'> >,
-			pair <ug::CylinderProjector,    string<'cyli','nder'> >,
-			pair <ug::EllipticCylinderProjector, string<'elli','pcyl'> >,
-			pair <ug::SphereProjector,      string<'sphe','re'> >,
-			pair <ug::SubdivisionProjector, string<'subd','ivis', 'ion'> >,
-			pair <ug::SmoothProjector,      string<'smoo','th'> >,
-			pair <ug::RasterLayersProjector,string<'rast','er'> >,
-			pair <ug::SomaProjector,        string<'soma','ta'> >,
-			pair <ug::NeuriteProjector,     string<'neur','ite'> >
+			pair <ug::RefinementProjector,	string<'d','e','f','a','u','l','t'> >,
+			pair <ug::CylinderProjector,    string<'c','y','l','i','n','d','e','r'> >,
+			pair <ug::EllipticCylinderProjector, string<'e','l','l','i','p','c','y','l'> >,
+			pair <ug::SphereProjector,      string<'s','p','h','e','r','e'> >,
+			pair <ug::SubdivisionProjector, string<'subd','ivis', 'ion'> >, //ToDo: this one is too long for splitting: only 8 elements are allowed
+			pair <ug::SmoothProjector,      string<'s','m','o','o','t','h'> >,
+			pair <ug::RasterLayersProjector,string<'r','a','s','t','e','r'> >,
+			pair <ug::SomaProjector,        string<'s','o','m','a','t','a'> >,
+			pair <ug::NeuriteProjector,     string<'n','e','u','r','i','t','e'> >
 			>
 	ProjectorTypes;	
 }
