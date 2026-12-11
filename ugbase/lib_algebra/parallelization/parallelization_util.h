@@ -802,6 +802,134 @@ void TestHorizontalAlgebraLayouts(
 			const TMatrix& mat,
 			std::vector<AlgebraID>* algebraIDs = NULL,
 			bool verbose = false);
+
+///	Performs the consistency communication of the DoF flags between the source and target layouts
+/**
+ * Performs the communication of the DoF flags between the source and target layouts
+ * accorting to the operation provided in the template parameter.
+ */
+template <typename TVector, typename DoFFlagOp>
+void CommunicateDoFFlags
+(
+	TVector* pVec, ///< the vector with the flags
+	size_t set_idx, ///< index of the flag set
+	size_t bit_idx, ///< index of the minor bit of the flag block
+	typename TVector::flag_unit_type mask, ///< the mask for the flags
+	const IndexLayout& sourceLayout, ///< the source parallel layout
+	const IndexLayout& targetLayout, ///< the target parallel layout
+	pcl::InterfaceCommunicator<IndexLayout>* pCom = NULL
+)
+{
+	UG_COND_THROW(set_idx >= pVec->num_flag_sets(), "CommunicateDoFFlags: Invalid flag set.");
+
+	pcl::InterfaceCommunicator<IndexLayout> tCom;
+	if(!pCom) pCom = &tCom;
+
+	ComPol_DoFFlags<TVector, DoFFlagOp> cp (pVec, set_idx, bit_idx, mask);
+
+	pCom->send_data(sourceLayout, cp);
+	pCom->receive_data(targetLayout, cp);
+	pCom->communicate();
+}
+
+/// Copies the DoF flags from master to slave DoFs
+/**
+ * This function makes the DoF flags consistent copiing from master to slave DoFs.
+ */
+template <typename TVector>
+void MakeDoFFlagsConsistentByCopy
+(
+	TVector* pVec, ///< the vector with the flags
+	size_t set_idx, ///< index of the flag set
+	size_t bit_idx, ///< index of the minor bit of the flag block
+	typename TVector::flag_unit_type mask ///< the mask for the flags
+)
+{
+	UG_COND_THROW(pVec->layouts().invalid(), "MakeDoFFlagsConsistentByCopy: No layouts given.");
+
+    // Distribute the resulting flags to the slaves.
+    CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+    	(pVec, set_idx, bit_idx, mask,
+			pVec->layouts()->master(), pVec->layouts()->slave(), &pVec->layouts()->comm());
+
+	// Distribute flags to additional overlap DoFs
+	if(pVec->layouts()->overlap_enabled())
+		CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+			(pVec, set_idx, bit_idx, mask,
+				pVec->layouts()->slave_overlap(), pVec->layouts()->master_overlap(),
+					&pVec->layouts()->comm());
+}
+
+/// Making the DoF flags consistent using the logical AND operation
+/**
+ * This function makes the DoF flags consistent using the AND operation.
+ */
+template <typename TVector>
+void MakeDoFFlagsConsistentByAND
+(
+	TVector* pVec, ///< the vector with the flags
+	size_t set_idx, ///< index of the flag set
+	size_t bit_idx, ///< index of the minor bit of the flag block
+	typename TVector::flag_unit_type mask ///< the mask for the flags
+)
+{
+	typedef ComPol_DoFFlagAndOp<typename TVector::flag_unit_type> t_flag_op;
+	
+	UG_COND_THROW(pVec->layouts().invalid(), "MakeDoFFlagsConsistentByAND: No layouts given.");
+
+	// Collect the flags on the masters
+	CommunicateDoFFlags<TVector, t_flag_op>
+		(pVec, set_idx, bit_idx, mask,
+			pVec->layouts()->slave(), pVec->layouts()->master(), &pVec->layouts()->comm());
+
+    // Distribute the resulting flags to the slaves
+	CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+		(pVec, set_idx, bit_idx, mask,
+			pVec->layouts()->master(), pVec->layouts()->slave(), &pVec->layouts()->comm());
+
+	// Distribute flags to additional overlap DoFs
+	if(pVec->layouts()->overlap_enabled())
+		CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+			(pVec, set_idx, bit_idx, mask,
+				pVec->layouts()->slave_overlap(), pVec->layouts()->master_overlap(),
+					&pVec->layouts()->comm());
+}
+
+/// Making the DoF flags consistent using the logical OR operation
+/**
+ * This function makes the DoF flags consistent using the OR operation.
+ */
+template <typename TVector>
+void MakeDoFFlagsConsistentByOR
+(
+	TVector* pVec, ///< the vector with the flags
+	size_t set_idx, ///< index of the flag set
+	size_t bit_idx, ///< index of the minor bit of the flag block
+	typename TVector::flag_unit_type mask ///< the mask for the flags
+)
+{
+	typedef ComPol_DoFFlagOrOp<typename TVector::flag_unit_type> t_flag_op;
+	
+	UG_COND_THROW(pVec->layouts().invalid(), "MakeDoFFlagsConsistentByOR: No layouts given.");
+
+	// Collect the flags on the masters
+	CommunicateDoFFlags<TVector, t_flag_op>
+		(pVec, set_idx, bit_idx, mask,
+			pVec->layouts()->slave(), pVec->layouts()->master(), &pVec->layouts()->comm());
+
+    // Distribute the resulting flags to the slaves
+	CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+		(pVec, set_idx, bit_idx, mask,
+			pVec->layouts()->master(), pVec->layouts()->slave(), &pVec->layouts()->comm());
+
+	// Distribute flags to additional overlap DoFs
+	if(pVec->layouts()->overlap_enabled())
+		CommunicateDoFFlags<TVector, ComPol_DoFFlagCopyOp<typename TVector::flag_unit_type> >
+			(pVec, set_idx, bit_idx, mask,
+				pVec->layouts()->slave_overlap(), pVec->layouts()->master_overlap(),
+					&pVec->layouts()->comm());
+}
+
 }//	end of namespace
 
 

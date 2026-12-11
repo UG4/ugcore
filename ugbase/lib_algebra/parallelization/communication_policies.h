@@ -1505,7 +1505,104 @@ class ComPol_MatAddSetZeroInnerInterfaceCouplings
 		TMatrix& m_rMat;
 };
 
+/// DoF flag copy operation for the inter-process communication
+template <typename flag_unit_type>
+struct ComPol_DoFFlagCopyOp
+{
+	static inline void op(flag_unit_type& dest, flag_unit_type mask, flag_unit_type f)
+	{
+		dest = (dest & ~mask) | f;
+	}
+};
 
+/// DoF flag logical disjunction operation for the inter-process communication
+template <typename flag_unit_type>
+struct ComPol_DoFFlagOrOp
+{
+	static inline void op(flag_unit_type& dest, flag_unit_type mask, flag_unit_type f)
+	{
+		dest |= f;
+	}
+};
+
+/// DoF flag logical conjunction operation for the inter-process communication
+template <typename flag_unit_type>
+struct ComPol_DoFFlagAndOp
+{
+	static inline void op(flag_unit_type& dest, flag_unit_type mask, flag_unit_type f)
+	{
+		dest &= (~mask | f);
+	}
+};
+
+/// Com-Pol for the consistency of the DoF flags
+template <typename TVector, typename DoFFlagOp>
+class ComPol_DoFFlags : public pcl::ICommunicationPolicy<IndexLayout>
+{
+public:
+    typedef typename TVector::flag_unit_type flag_unit_type;
+
+///	Constructor
+    ComPol_DoFFlags
+    (
+        TVector* pVec, ///< the vector
+		size_t s, ///< index of the flag set
+		size_t b, ///< index of the minor bit of the flag block
+        flag_unit_type mask ///< mask for the flags to change
+    )
+    : m_pVec(pVec), m_set_idx(s), m_bit_idx(b), m_mask(mask)
+    {}
+
+    virtual int get_required_buffer_size(const Interface& interface)
+    {
+        return interface.size() * sizeof(flag_unit_type);
+    }
+
+    virtual bool collect(ug::BinaryBuffer& buff, const Interface& interface)
+    {
+    	typedef typename Interface::const_iterator t_iter;
+        const TVector& v = *m_pVec;
+        flag_unit_type the_mask = m_mask << m_bit_idx;
+
+        for(t_iter it = interface.begin(); it != interface.end(); ++it)
+        {
+            const size_t i = interface.get_element(it);
+
+            flag_unit_type f = v.flag(i, m_set_idx) & the_mask;
+
+            Serialize(buff, f);
+        }
+
+        return true;
+    }
+
+    virtual bool extract(ug::BinaryBuffer& buff, const Interface& interface)
+    {
+    	typedef typename Interface::const_iterator t_iter;
+        flag_unit_type the_mask = m_mask << m_bit_idx;
+        
+        for(t_iter it = interface.begin(); it != interface.end(); ++it)
+        {
+            const size_t i = interface.get_element(it);
+
+            flag_unit_type f;
+            Deserialize(buff, f);
+
+            flag_unit_type& dest = m_pVec->flag(i, m_set_idx);
+            
+            DoFFlagOp::op(dest, the_mask, f & the_mask);
+        }
+
+        return true;
+    }
+
+private:
+
+    TVector* m_pVec; ///< the vector with the flags
+    size_t m_set_idx; ///< index of the flag set
+    size_t m_bit_idx; ///< index of the minor bit of the flag block
+    flag_unit_type m_mask; ///< the mask for the flags
+};
 
 /// @}
 
